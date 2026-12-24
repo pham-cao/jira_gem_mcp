@@ -25,10 +25,12 @@ const WRITE = [
   "jira_add_worklog",
   "jira_assign_issue",
   "jira_create_issue",
+  "jira_delete_worklog",
   "jira_link_issues",
   "jira_transition_issue",
   "jira_update_comment",
   "jira_update_issue",
+  "jira_update_worklog",
   "jira_upload_attachment",
 ];
 const AGILE_READ = ["jira_get_sprint_issues", "jira_list_boards", "jira_list_sprints"];
@@ -81,10 +83,10 @@ describe("startupChecks", () => {
 describe("createServer", () => {
   const names = async (opts: { readOnly: boolean; agile: boolean }) => (await connectServer(createServer(makeClient(), opts))).toolNames();
 
-  it("registers all 26 tools", async () => {
+  it("registers all 28 tools", async () => {
     const all = await names({ readOnly: false, agile: true });
     expect(all).toEqual(sorted(READ, WRITE, AGILE_READ, AGILE_WRITE));
-    expect(all).toHaveLength(26);
+    expect(all).toHaveLength(28);
   });
 
   it("registers only the 14 read tools in read-only mode", async () => {
@@ -102,10 +104,10 @@ describe("createServer with Confluence", () => {
   const names = async (readOnly: boolean) =>
     (await connectServer(createServer(makeClient(), { readOnly, agile: true, confluence: makeConfluenceClient() }))).toolNames();
 
-  it("registers all 40 tools", async () => {
+  it("registers all 42 tools", async () => {
     const all = await names(false);
     expect(all).toEqual(sorted(READ, WRITE, AGILE_READ, AGILE_WRITE, CONF_READ, CONF_WRITE));
-    expect(all).toHaveLength(40);
+    expect(all).toHaveLength(42);
   });
 
   it("registers 22 read tools in read-only mode", async () => {

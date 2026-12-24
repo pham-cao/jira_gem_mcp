@@ -28,8 +28,12 @@ export class HttpClient {
     return this.request<T>("POST", path, { body, query });
   }
 
-  put<T>(path: string, body?: unknown): Promise<T> {
-    return this.request<T>("PUT", path, { body });
+  put<T>(path: string, body?: unknown, query?: Query): Promise<T> {
+    return this.request<T>("PUT", path, { body, query });
+  }
+
+  delete<T>(path: string, query?: Query): Promise<T> {
+    return this.request<T>("DELETE", path, { query });
   }
 
   postMultipart<T>(path: string, form: FormData): Promise<T> {

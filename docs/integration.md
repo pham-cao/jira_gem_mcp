@@ -266,7 +266,7 @@ Kết quả mong đợi:
 
 ```
 [jira-mcp] connected as <username>, agile tools: on, read-only: off
-OK   listTools: 26 tools
+OK   listTools: 28 tools
 OK   jira_search: …
 OK   jira_get_issue …
 OK   jira_list_boards: …
@@ -343,7 +343,7 @@ Server ghi log ra stderr với tiền tố `[jira-mcp]`. Xem bằng `claude --de
 - Giữ file cấu hình ở chế độ chỉ mình bạn đọc được (`chmod 600`).
 - Server không bao giờ log mật khẩu, không tự thử lại khi sai mật khẩu, và không gửi thông tin đăng nhập tới host khác `JIRA_BASE_URL` (hoặc `CONFLUENCE_BASE_URL` với Confluence).
 - Khi đổi mật khẩu Jira, nhớ cập nhật mọi nơi đã cấu hình.
-- MCP không có tool xoá (issue, comment, worklog, attachment, sprint, trang Confluence). Các thao tác không hoàn tác được hãy làm trên web.
+- MCP chỉ có một tool xoá là `jira_delete_worklog` (không hoàn tác được, không nên cho phép tự động). Issue, comment, attachment, sprint và trang Confluence hãy xoá trên web.
 - Claude Code mặc định hỏi trước mỗi lần gọi tool. Chỉ nên cho phép tự động các tool đọc, **trừ** `jira_download_attachment` và `confluence_download_attachment`: các tool này ghi file vào đường dẫn local bất kỳ. Cũng không tự động cho phép `jira_upload_attachment` và `confluence_upload_attachment`, vì chúng đọc file local bất kỳ. Nội dung Jira/Confluence có thể chứa prompt injection nhằm ghi đè hoặc lấy file trên máy bạn.
 
 ## 12. Cập nhật phiên bản

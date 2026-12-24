@@ -1,16 +1,16 @@
 ---
 name: logwork
-description: Ghi logwork cục bộ khi làm task Jira và đề xuất worklog Jira. Dùng khi người dùng giao task Jira (key dạng ABC-123 hoặc link /browse/ABC-123), nói "bắt đầu task", "xong task", "làm task", "logwork", "log work", "log giờ", "ghi worklog", hoặc khi bắt đầu hay kết thúc một task Jira. Điền daily meeting dùng skill logdailymeeting.
+description: Ghi logwork cục bộ khi làm task Jira và đề xuất worklog Jira. Dùng khi người dùng giao task Jira (key dạng ABC-123 hoặc link /browse/ABC-123), nói "bắt đầu task", "xong task", "làm task", "logwork", "log work", "log giờ", "ghi worklog", "sửa worklog", "xoá worklog", hoặc khi bắt đầu hay kết thúc một task Jira. Điền daily meeting dùng skill logdailymeeting.
 argument-hint: "[start <ISSUE> | stop]"
 ---
 
 # Logwork (gem-jira)
 
-Các tool trong skill này được gọi theo tên ngắn (`jira_get_issue`, `jira_list_projects`, `jira_add_worklog`). Tên đầy đủ trong Claude Code có tiền tố mcp, ví dụ `mcp__plugin_gem-jira_jira__jira_get_issue`; dùng đúng tool có hậu tố tương ứng.
+Các tool trong skill này được gọi theo tên ngắn (`jira_get_issue`, `jira_list_projects`, `jira_get_worklogs`, `jira_add_worklog`, `jira_update_worklog`, `jira_delete_worklog`). Tên đầy đủ trong Claude Code có tiền tố mcp, ví dụ `mcp__plugin_gem-jira_jira__jira_get_issue`; dùng đúng tool có hậu tố tương ứng.
 
 ## Quy tắc an toàn (đọc trước)
 
-- KHÔNG BAO GIỜ gọi `jira_add_worklog` khi người dùng chưa đồng ý rõ ràng trong lượt hội thoại hiện tại.
+- KHÔNG BAO GIỜ gọi `jira_add_worklog`, `jira_update_worklog` hay `jira_delete_worklog` khi người dùng chưa đồng ý rõ ràng trong lượt hội thoại hiện tại.
 - KHÔNG mở phiên logwork cho task nào khi người dùng chưa xác nhận đưa task đó vào logwork (xem bước 3 của "Bắt đầu task").
 - KHÔNG ước lượng giờ. Mọi mốc giờ lấy bằng lệnh `node -e` tại thời điểm xảy ra (xem "Lấy giờ").
 - Chỉ đề xuất worklog cho các phiên chưa log. Không log trùng.
@@ -21,6 +21,7 @@ Các tool trong skill này được gọi theo tên ngắn (`jira_get_issue`, `j
 
 - Người dùng giao hoặc yêu cầu làm một issue Jira (key `[A-Z][A-Z0-9_]*-\d+` hoặc link `.../browse/KEY`), ví dụ "làm task ABC-123", "fix ABC-123", `/gem-jira:logwork start ABC-123` -> chạy "Bắt đầu task". Chỉ nhắc tới hoặc hỏi về một issue (xem thông tin, tra cứu) thì KHÔNG bắt đầu phiên; không chắc thì hỏi người dùng trước.
 - Người dùng nói xong task, dừng, nghỉ, chuyển task khác -> chạy "Kết thúc task".
+- Người dùng muốn sửa hoặc xoá worklog đã ghi trên Jira -> chạy "Sửa hoặc xoá worklog đã log".
 - Người dùng nói điền daily: dùng skill `logdailymeeting`, không xử lý trong skill này.
 - Đối số: `start KEY` = bắt đầu task KEY; `stop` = kết thúc task đang mở.
 
@@ -120,6 +121,16 @@ Trong lúc làm task, khi hoàn thành một kết quả đáng kể thì thêm 
    Rồi thêm ` [worklog {id}]` (id trả về) vào MỌI phiên mà worklog đã bao gồm, thêm tiền tố `✓ ` vào các dòng "Đã làm" đã dùng làm comment, và cập nhật dòng tóm tắt `Jira worklog:`. Người dùng bỏ qua thì thêm ` [bỏ qua]` vào các phiên đó (để không đề xuất lại) và cập nhật dòng tóm tắt.
 5. Lỗi từ `jira_add_worklog` thì không đánh dấu phiên nào, báo lỗi, không tự thử lại.
 
+## Sửa hoặc xoá worklog đã log
+
+1. Tìm worklog: lấy id từ dấu `[worklog {id}]` trong file logwork, đối chiếu bằng `jira_get_worklogs`. Không có dấu, hoặc có nhiều worklog khớp, thì liệt kê để người dùng chọn. Không tự đoán.
+2. HỎI xác nhận, nêu rõ KEY, id, tác giả, `timeSpent`, `started`, `comment` hiện tại. Sửa thì nêu thêm giá trị mới; xoá thì nói rõ là không hoàn tác được. Worklog của người khác thì cảnh báo thêm.
+3. Chỉ khi được đồng ý mới gọi `jira_update_worklog` (chỉ truyền các trường thay đổi) hoặc `jira_delete_worklog`.
+4. Cập nhật file logwork nếu có dấu của worklog đó:
+   - sửa: giữ nguyên dấu và giờ phiên (file ghi giờ làm thực tế);
+   - xoá: hỏi người dùng có muốn log lại các phiên đó không. Có thì bỏ dấu `[worklog {id}]` và bỏ `✓ ` ở các dòng "Đã làm" nằm trong comment của worklog vừa xoá; không thì đổi dấu thành `[bỏ qua]`. Sau đó cập nhật dòng tóm tắt `Jira worklog:`.
+5. Lỗi từ tool thì không đổi file logwork, báo lỗi, không tự thử lại.
+
 ## Phong cách Agile
 
 Mỗi dòng ngắn gọn, không ghi thao tác kỹ thuật vụn vặt. Phong cách viết theo kết quả đạt được áp dụng cho các dòng "Đã làm" (worklog comment) và các dòng "Vướng mắc".
@@ -136,6 +147,7 @@ Không tốt:
 
 ## Tóm tắt luồng
 
+- sửa/xoá worklog: `jira_get_worklogs` -> hỏi -> (đồng ý) `jira_update_worklog` hoặc `jira_delete_worklog` -> cập nhật dấu trong file logwork.
 - setup (lần đầu): hỏi mã dự án Jira -> kiểm tra bằng `jira_list_projects` -> lưu `jiraProject` vào `config.json`.
 - start: `jira_get_issue` -> hỏi xác nhận đưa task vào logwork (kèm cảnh báo nếu khác dự án) -> (đồng ý) ghi phiên mới vào `./logwork/` -> `Logwork: bắt đầu {KEY} lúc {HH:MM}` -> (task mới trong ngày) hỏi điền daily -> skill `logdailymeeting`.
 - stop: đóng phiên -> đề xuất worklog -> hỏi -> (đồng ý) `jira_add_worklog`.

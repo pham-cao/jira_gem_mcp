@@ -217,14 +217,14 @@ Bất kỳ bước nào thất bại, server thoát ngay và in lý do ra stderr
 >
 > ✎ = tool ghi, bị ẩn khi `JIRA_READ_ONLY=true`.
 
-### Jira — 20 tool
+### Jira — 22 tool
 
 | Nhóm | Tool |
 |---|---|
 | Issue | `jira_search` · `jira_get_issue` · `jira_create_issue` ✎ · `jira_update_issue` ✎ · `jira_assign_issue` ✎ |
 | Workflow | `jira_get_transitions` · `jira_transition_issue` ✎ |
 | Comment | `jira_get_comments` · `jira_add_comment` ✎ · `jira_update_comment` ✎ |
-| Worklog | `jira_get_worklogs` · `jira_add_worklog` ✎ |
+| Worklog | `jira_get_worklogs` · `jira_add_worklog` ✎ · `jira_update_worklog` ✎ · `jira_delete_worklog` ✎ |
 | Link | `jira_list_link_types` · `jira_link_issues` ✎ |
 | Attachment | `jira_download_attachment` · `jira_upload_attachment` ✎ |
 | Metadata | `jira_list_projects` · `jira_get_create_meta` · `jira_search_fields` · `jira_search_users` |
@@ -279,7 +279,7 @@ Xong task rồi, log work đi.  # đề xuất worklog, chờ bạn đồng ý
 
 ## Giới hạn đã biết
 
-- **Không có thao tác xoá** (issue, comment, worklog, attachment, sprint, trang). Các thao tác không hoàn tác được hãy làm trên giao diện web.
+- **Chỉ xoá được worklog** (`jira_delete_worklog`, không hoàn tác được). Issue, comment, attachment, sprint và trang hãy xoá trên giao diện web.
 - **Markdown làm mất một phần nội dung Confluence.** Macro, ảnh, link trang, mention và định dạng bảng không chuyển được sang Markdown. Vì vậy `confluence_update_page` **từ chối** ghi đè bằng Markdown lên trang có các thành phần này. Hãy sửa bằng `format: "storage"`, hoặc truyền `allowLossyMarkdown: true` nếu chấp nhận mất.
 - **Trang dài bị cắt** khi đọc (mặc định 50 000 ký tự, trả `truncated: true`). Không ghi lại nội dung đã bị cắt.
 - **Không hỗ trợ** di chuyển trang, phân quyền và blog post riêng (blog post vẫn tìm và sửa được qua CQL).

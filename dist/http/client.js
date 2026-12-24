@@ -18,8 +18,11 @@ export class HttpClient {
     post(path, body, query) {
         return this.request("POST", path, { body, query });
     }
-    put(path, body) {
-        return this.request("PUT", path, { body });
+    put(path, body, query) {
+        return this.request("PUT", path, { body, query });
+    }
+    delete(path, query) {
+        return this.request("DELETE", path, { query });
     }
     postMultipart(path, form) {
         return this.request("POST", path, { form });

@@ -1,6 +1,6 @@
 # Danh sách tool của jira-server-mcp
 
-Tài liệu tham khảo cho 26 tool Jira, cùng 14 tool Confluence (xem [mục 9](#9-confluence)) khi đặt `CONFLUENCE_BASE_URL`. Thông thường bạn **không cần gọi tool trực tiếp**: chỉ cần mô tả yêu cầu bằng lời, Claude sẽ tự chọn tool và tham số. Tài liệu này giúp bạn biết MCP làm được gì, giới hạn ở đâu, và đọc hiểu kết quả.
+Tài liệu tham khảo cho 28 tool Jira, cùng 14 tool Confluence (xem [mục 9](#9-confluence)) khi đặt `CONFLUENCE_BASE_URL`. Thông thường bạn **không cần gọi tool trực tiếp**: chỉ cần mô tả yêu cầu bằng lời, Claude sẽ tự chọn tool và tham số. Tài liệu này giúp bạn biết MCP làm được gì, giới hạn ở đâu, và đọc hiểu kết quả.
 
 Cài đặt và kết nối với client: xem [integration.md](integration.md).
 
@@ -13,7 +13,7 @@ Cài đặt và kết nối với client: xem [integration.md](integration.md).
 | [Comment](#3-comment) | [`jira_get_comments`](#jira_get_comments) | đọc |
 | | [`jira_add_comment`](#jira_add_comment), [`jira_update_comment`](#jira_update_comment) | ghi |
 | [Worklog](#4-worklog) | [`jira_get_worklogs`](#jira_get_worklogs) | đọc |
-| | [`jira_add_worklog`](#jira_add_worklog) | ghi |
+| | [`jira_add_worklog`](#jira_add_worklog), [`jira_update_worklog`](#jira_update_worklog), [`jira_delete_worklog`](#jira_delete_worklog) | ghi |
 | [Liên kết issue](#5-liên-kết-issue) | [`jira_list_link_types`](#jira_list_link_types) | đọc |
 | | [`jira_link_issues`](#jira_link_issues) | ghi |
 | [File đính kèm](#6-file-đính-kèm) | [`jira_download_attachment`](#jira_download_attachment) | đọc Jira, ghi file local |
@@ -28,7 +28,7 @@ Cài đặt và kết nối với client: xem [integration.md](integration.md).
 - **Tool ghi** không xuất hiện khi bật `JIRA_READ_ONLY=true`. Khi đó còn 14 tool đọc.
 - **Tool agile** chỉ xuất hiện khi Jira có Jira Software. Server tự kiểm tra lúc khởi động.
 - **Tool Confluence** chỉ xuất hiện khi đặt `CONFLUENCE_BASE_URL`. Khi bật `JIRA_READ_ONLY=true`, còn thêm 8 tool đọc Confluence (kể cả `confluence_download_attachment`).
-- **Không có tool xoá** (issue, comment, worklog, attachment, sprint, trang Confluence). Hãy xoá trên giao diện web.
+- **Chỉ worklog có tool xoá** ([`jira_delete_worklog`](#jira_delete_worklog)). Issue, comment, attachment, sprint và trang Confluence hãy xoá trên giao diện web.
 
 ## Quy ước chung
 
@@ -323,6 +323,38 @@ Log thời gian làm việc. → `POST /rest/api/2/issue/{key}/worklog`
 Kết quả: `{ "id": "…", "timeSpent": "2h 30m", "started": "2026-10-08T09:00:00.000+0700" }`
 
 Ví dụ yêu cầu: *"Log 2h30m vào TDISGSAI-145 lúc 9h sáng nay, ghi chú 'review dataset'"*.
+
+### `jira_update_worklog`
+
+Sửa một worklog đã có. Chỉ các trường được truyền mới thay đổi. → `PUT /rest/api/2/issue/{key}/worklog/{id}`
+
+| Tham số | Kiểu | Bắt buộc | Mô tả |
+|---|---|---|---|
+| `issueKey` | string | ✓ | |
+| `worklogId` | string | ✓ | `id` từ [`jira_get_worklogs`](#jira_get_worklogs) |
+| `timeSpent` | string | ít nhất một trong ba | Tổng thời gian mới (không phải phần chênh lệch), ví dụ `2h 30m` |
+| `started` | string | ít nhất một trong ba | Thời điểm bắt đầu mới, ISO-8601 |
+| `comment` | string | ít nhất một trong ba | Thay toàn bộ ghi chú; chuỗi rỗng để xoá ghi chú |
+| `adjustEstimate` | `auto` \| `leave` \| `new` | | Cách cập nhật Remaining Estimate |
+| `newEstimate` | string | khi `adjustEstimate=new` | Remaining Estimate mới, ví dụ `1d` |
+
+Kết quả: `{ "id": "…", "timeSpent": "3h", "started": "2026-10-08T09:00:00.000+0700" }`
+
+### `jira_delete_worklog`
+
+Xoá hẳn một worklog, **không hoàn tác được**. → `DELETE /rest/api/2/issue/{key}/worklog/{id}`
+
+| Tham số | Kiểu | Bắt buộc | Mô tả |
+|---|---|---|---|
+| `issueKey` | string | ✓ | |
+| `worklogId` | string | ✓ | `id` từ [`jira_get_worklogs`](#jira_get_worklogs) |
+| `adjustEstimate` | `auto` \| `leave` \| `new` \| `manual` | | Cách cập nhật Remaining Estimate |
+| `newEstimate` | string | khi `adjustEstimate=new` | Remaining Estimate mới, ví dụ `1d` |
+| `increaseBy` | string | khi `adjustEstimate=manual` | Lượng cộng lại vào Remaining Estimate, ví dụ `2h` |
+
+Kết quả: `{ "ok": true }`
+
+Sửa hoặc xoá worklog cần quyền tương ứng trên project (của mình hoặc của mọi người); thiếu quyền thì Jira từ chối.
 
 ---
 
@@ -776,6 +808,8 @@ Các lỗi:
 | `jira_update_comment` | PUT | `/rest/api/2/issue/{key}/comment/{id}` |
 | `jira_get_worklogs` | GET | `/rest/api/2/issue/{key}/worklog` |
 | `jira_add_worklog` | POST | `/rest/api/2/issue/{key}/worklog` |
+| `jira_update_worklog` | PUT | `/rest/api/2/issue/{key}/worklog/{id}` |
+| `jira_delete_worklog` | DELETE | `/rest/api/2/issue/{key}/worklog/{id}` |
 | `jira_list_link_types` | GET | `/rest/api/2/issueLinkType` |
 | `jira_link_issues` | POST | `/rest/api/2/issueLink` |
 | `jira_upload_attachment` | POST | `/rest/api/2/issue/{key}/attachments` |

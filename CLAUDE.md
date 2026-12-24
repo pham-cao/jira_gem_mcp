@@ -32,7 +32,7 @@ npx @modelcontextprotocol/inspector node dist/index.js
 - `src/confluence/`: Markdown to storage format conversion (`marked`, `turndown` + gfm), result formatting, and the daily-meeting table cell logic used by `confluence_fill_daily`.
 
 Design constraints that are deliberate (see README "Giới hạn đã biết" and `docs/superpowers/specs/`):
-- No delete operations for any entity.
+- No delete operations for any entity except worklogs (`jira_delete_worklog`).
 - `confluence_update_page` refuses a Markdown overwrite of a page containing content Markdown cannot represent unless `allowLossyMarkdown: true`.
 - `confluence_fill_daily` defaults to `preview: true`; it never adds rows or date columns and stops on merged header cells or duplicate dates.
 
