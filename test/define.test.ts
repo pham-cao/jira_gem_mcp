@@ -65,4 +65,16 @@ describe("FieldCache", () => {
     expect((await cache.all()).length).toBe(2);
     expect(calls).toBe(1);
   });
+
+  it("finds the numeric story points field by name, ignoring case", async () => {
+    mswServer.use(
+      http.get(`${API}/field`, () =>
+        HttpResponse.json([
+          { id: "customfield_1", name: "Story Points", custom: true, schema: { type: "string" } },
+          { id: "customfield_2", name: "story points", custom: true, schema: { type: "number" } },
+        ]),
+      ),
+    );
+    expect(await new FieldCache(makeClient()).storyPointsFieldId()).toBe("customfield_2");
+  });
 });

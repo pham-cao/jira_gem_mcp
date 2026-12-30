@@ -95,6 +95,10 @@ export function slimIssue(raw, opts) {
         set("assignee", slimUser(f.assignee));
     if (has("updated"))
         set("updated", f.updated);
+    if (f.timetracking) {
+        const { originalEstimate, remainingEstimate, timeSpent } = f.timetracking;
+        set("timetracking", { originalEstimate, remainingEstimate, timeSpent });
+    }
     if (opts.full) {
         if (has("reporter"))
             set("reporter", slimUser(f.reporter));
@@ -130,10 +134,6 @@ export function slimIssue(raw, opts) {
             set("components", slimValue(f.components));
         if (has("fixVersions"))
             set("fixVersions", slimValue(f.fixVersions));
-        if (f.timetracking) {
-            const { originalEstimate, remainingEstimate, timeSpent } = f.timetracking;
-            set("timetracking", { originalEstimate, remainingEstimate, timeSpent });
-        }
         if (raw.renderedFields?.description)
             set("renderedDescription", truncate(raw.renderedFields.description, ""));
         if (raw.changelog?.histories)
@@ -149,8 +149,10 @@ export function slimIssue(raw, opts) {
     }
     if (opts.sprintFieldId && has(opts.sprintFieldId))
         set("sprint", parseSprintValue(f[opts.sprintFieldId]));
+    if (opts.storyPointsFieldId && has(opts.storyPointsFieldId))
+        set("storyPoints", f[opts.storyPointsFieldId]);
     for (const [k, v] of Object.entries(f)) {
-        if (k in out || k === opts.sprintFieldId)
+        if (k in out || k === opts.sprintFieldId || k === opts.storyPointsFieldId)
             continue;
         const wanted = opts.requested?.includes(k) || (k.startsWith("customfield_") && v !== null);
         if (!wanted)

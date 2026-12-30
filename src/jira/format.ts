@@ -102,7 +102,7 @@ export function slimValue(v: unknown): unknown {
 
 export function slimIssue(
   raw: any,
-  opts: { baseUrl: string; sprintFieldId?: string; full?: boolean; requested?: string[] },
+  opts: { baseUrl: string; sprintFieldId?: string; storyPointsFieldId?: string; full?: boolean; requested?: string[] },
 ): Record<string, unknown> {
   const f = raw.fields ?? {};
   const out: Record<string, unknown> = { key: raw.key, url: `${opts.baseUrl}/browse/${raw.key}` };
@@ -117,6 +117,10 @@ export function slimIssue(
   if (has("priority")) set("priority", f.priority?.name ?? null);
   if (has("assignee")) set("assignee", slimUser(f.assignee));
   if (has("updated")) set("updated", f.updated);
+  if (f.timetracking) {
+    const { originalEstimate, remainingEstimate, timeSpent } = f.timetracking;
+    set("timetracking", { originalEstimate, remainingEstimate, timeSpent });
+  }
 
   if (opts.full) {
     if (has("reporter")) set("reporter", slimUser(f.reporter));
@@ -147,10 +151,6 @@ export function slimIssue(
     if (has("duedate")) set("duedate", f.duedate);
     if (has("components")) set("components", slimValue(f.components));
     if (has("fixVersions")) set("fixVersions", slimValue(f.fixVersions));
-    if (f.timetracking) {
-      const { originalEstimate, remainingEstimate, timeSpent } = f.timetracking;
-      set("timetracking", { originalEstimate, remainingEstimate, timeSpent });
-    }
     if (raw.renderedFields?.description) set("renderedDescription", truncate(raw.renderedFields.description, ""));
     if (raw.changelog?.histories)
       set(
@@ -168,9 +168,10 @@ export function slimIssue(
   }
 
   if (opts.sprintFieldId && has(opts.sprintFieldId)) set("sprint", parseSprintValue(f[opts.sprintFieldId]));
+  if (opts.storyPointsFieldId && has(opts.storyPointsFieldId)) set("storyPoints", f[opts.storyPointsFieldId]);
 
   for (const [k, v] of Object.entries(f)) {
-    if (k in out || k === opts.sprintFieldId) continue;
+    if (k in out || k === opts.sprintFieldId || k === opts.storyPointsFieldId) continue;
     const wanted = opts.requested?.includes(k) || (k.startsWith("customfield_") && v !== null);
     if (!wanted) continue;
     const slim = slimValue(v);

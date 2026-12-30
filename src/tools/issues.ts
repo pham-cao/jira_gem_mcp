@@ -43,6 +43,11 @@ export function register(ctx: ToolContext): void {
   const { client } = ctx;
   const base = client.baseUrl;
 
+  const agileFieldIds = async () => ({
+    sprintFieldId: await ctx.fields.sprintFieldId(),
+    storyPointsFieldId: await ctx.fields.storyPointsFieldId(),
+  });
+
   defineTool(
     ctx,
     "jira_search",
@@ -50,16 +55,17 @@ export function register(ctx: ToolContext): void {
       description: "Search issues with JQL. Returns a page of slim issues plus total/hasMore; page with startAt.",
       input: {
         jql: z.string().min(1),
-        fields: z.array(z.string()).optional().describe("Field ids to return; default summary,status,assignee,issuetype,priority,updated"),
+        fields: z.array(z.string()).optional().describe("Field ids to return; default summary,status,assignee,issuetype,priority,updated,timetracking plus sprint and story points"),
         maxResults: z.number().int().min(1).max(100).default(20),
         startAt: z.number().int().min(0).default(0),
       },
     },
     async ({ jql, fields, maxResults, startAt }) => {
-      const res = await client.post<any>("/rest/api/2/search", { jql, startAt, maxResults, fields: fields ?? DEFAULT_SEARCH_FIELDS });
-      const sprintFieldId = fields ? await ctx.fields.sprintFieldId() : undefined;
+      const ids = await agileFieldIds();
+      const defaults = [...DEFAULT_SEARCH_FIELDS, "timetracking", ids.sprintFieldId, ids.storyPointsFieldId].filter((id) => id !== undefined);
+      const res = await client.post<any>("/rest/api/2/search", { jql, startAt, maxResults, fields: fields ?? defaults });
       return paged(
-        res.issues.map((i: any) => slimIssue(i, { baseUrl: base, sprintFieldId, requested: fields })),
+        res.issues.map((i: any) => slimIssue(i, { baseUrl: base, ...ids, requested: fields })),
         { total: res.total, startAt: res.startAt, maxResults: res.maxResults },
       );
     },
@@ -70,15 +76,15 @@ export function register(ctx: ToolContext): void {
     "jira_get_issue",
     {
       description:
-        "Get one issue with details: description, links, subtasks, attachments, sprint, time tracking and the 10 latest comments. expand: changelog (status/field history), renderedFields (HTML description).",
+        "Get one issue with details: description, links, subtasks, attachments, sprint, storyPoints, time tracking and the 10 latest comments. expand: changelog (status/field history), renderedFields (HTML description).",
       input: { issueKey: key, expand: z.array(z.enum(["changelog", "renderedFields"])).optional() },
     },
     async (args) => {
-      const [raw, sprintFieldId] = await Promise.all([
+      const [raw, ids] = await Promise.all([
         client.get<any>(`/rest/api/2/issue/${issueKey(args.issueKey)}`, { expand: args.expand?.join(",") }),
-        ctx.fields.sprintFieldId(),
+        agileFieldIds(),
       ]);
-      return slimIssue(raw, { baseUrl: base, sprintFieldId, full: true });
+      return slimIssue(raw, { baseUrl: base, ...ids, full: true });
     },
   );
 

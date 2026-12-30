@@ -86,7 +86,7 @@ Tìm issue bằng JQL. → `POST /rest/api/2/search`
 | Tham số | Kiểu | Bắt buộc | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `jql` | string | ✓ | | Câu truy vấn JQL |
-| `fields` | string[] | | `summary, status, assignee, issuetype, priority, updated` | Danh sách field cần lấy (id). Field bạn yêu cầu luôn được trả về, ở dạng rút gọn |
+| `fields` | string[] | | `summary, status, assignee, issuetype, priority, updated, timetracking`, cùng Sprint và Story Points | Danh sách field cần lấy (id). Field bạn yêu cầu luôn được trả về, ở dạng rút gọn |
 | `maxResults` | integer | | 20 | 1–100 |
 | `startAt` | integer | | 0 | Vị trí bắt đầu (phân trang) |
 
@@ -103,12 +103,17 @@ Kết quả:
       "issuetype": "Task",
       "priority": "Medium",
       "assignee": { "name": "caopv", "displayName": "Phạm Văn Cao" },
-      "updated": "2026-10-08T13:14:32.660+0700"
+      "updated": "2026-10-08T13:14:32.660+0700",
+      "timetracking": { "originalEstimate": "1d", "remainingEstimate": "3h", "timeSpent": "5h" },
+      "sprint": [{ "id": 5651, "name": "Sprint 3", "state": "ACTIVE" }],
+      "storyPoints": 3
     }
   ],
   "total": 107, "startAt": 0, "maxResults": 20, "hasMore": true
 }
 ```
+
+Sprint và Story Points luôn trả về dưới tên `sprint` và `storyPoints`, kể cả khi bạn yêu cầu theo id `customfield_*`. `storyPoints` là `null` khi issue chưa được ước lượng. Server tự tra id của hai field này; Jira không có field nào thì bỏ qua field đó. Các custom field khác chỉ có khi truyền id trong `fields`.
 
 JQL thường dùng:
 
@@ -148,10 +153,11 @@ Kết quả gồm các trường sau (chỉ có khi issue có giá trị):
 | `attachments` | `[{id, filename, size, mimeType}]`. Dùng `id` cho [`jira_download_attachment`](#jira_download_attachment) |
 | `timetracking` | `{originalEstimate, remainingEstimate, timeSpent}` |
 | `sprint` | `[{id, name, state}]` |
+| `storyPoints` | số, hoặc `null` khi chưa ước lượng |
 | `comments` | 10 comment **mới nhất**. `commentsTotal` cho biết tổng số. Xem hết bằng [`jira_get_comments`](#jira_get_comments) |
 | `changelog` | (khi `expand: ["changelog"]`) `[{author, created, items: [{field, from, to}]}]` |
 | `renderedDescription` | (khi `expand: ["renderedFields"]`) HTML |
-| `customfield_*` | các custom field có giá trị, ở dạng rút gọn |
+| `customfield_*` | các custom field khác có giá trị, ở dạng rút gọn |
 
 Ví dụ yêu cầu: *"Tóm tắt TDISGSAI-145"*, *"Ai chuyển TDISGSAI-145 sang Closed?"* (Claude sẽ dùng `expand: changelog`).
 
@@ -516,7 +522,7 @@ Kết quả: `items: [{id, name, state, startDate, endDate, goal, boardId}]`.
 | `startAt` | integer | | 0 | |
 | `maxResults` | integer | | 20 | tối đa 100 |
 
-Kết quả: phân trang các issue rút gọn, giống [`jira_search`](#jira_search).
+Kết quả: phân trang các issue rút gọn như [`jira_search`](#jira_search), nhưng không có `timetracking`, `sprint` và `storyPoints`.
 
 ### `jira_move_issues_to_sprint`
 
